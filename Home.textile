@@ -1,0 +1,314 @@
+
+#include "stdafx.h"
+
+#include "defs.h"
+#include "gamedefs.h"
+#include "extern.h"
+#include "rootf.h"
+#include "commandf.h"
+#include "music.h"
+
+#include "appdefs.h"
+#include "gunyuu.h"
+#include "cmnwin.h"
+#include "list.h"
+#include "datasave.h"
+#include "savedlg.h"
+#include "loaddlg.h"
+
+#include "shlobj.h"
+
+BOOL SetDefaultSaveData(void)
+{
+	CFile cFile;
+#if defined(_NOBU_30Y)
+	char	szPath[260];
+	ZeroMemory(szPath, (260) );
+	GetSaveDataFileNameInDocument(szPath);
+
+	if ( cFile.Open(szPath, CFile::modeRead) ) {
+#else
+	if ( cFile.Open(SAVEDATAFILE, CFile::modeRead) ) {
+#endif
+		cFile.Close();
+		return TRUE;
+	}
+#if defined(_NOBU_30Y)
+	if ( !cFile.Open(szPath, CFile::modeCreate | CFile::modeWrite) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeCreate | CFile::modeWrite) ) {
+#endif
+		AfxMessageBox("");
+		return FALSE;
+	}
+	SAVEALLDATA *pSaveData = new SAVEALLDATA;
+	for ( int i = 0; i < SAVELISTMAX; i++ ) {
+		pSaveData->SaveData[i].saveHeader.bExist = FALSE;
+	}
+	cFile.Write((void *)pSaveData, sizeof(SAVEALLDATA));
+	cFile.Close();
+	delete pSaveData;
+	return TRUE;
+}
+
+static int GetDataSaveNumber(void)
+{
+	SAVEFORMAT *pSaveData = new SAVEFORMAT;
+	SAVEDATAS sData[SAVELISTMAX + 1];
+	SAVEDATAS *pData[SAVELISTMAX + 1];
+
+	CFile cFile;
+#if defined(_NOBU_30Y)
+	char	szPath[260];
+	ZeroMemory(szPath, (260) );
+	GetSaveDataFileNameInDocument(szPath);
+
+	if ( !cFile.Open(szPath, CFile::modeRead) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeRead) ) {
+#endif
+		AfxMessageBox("");
+		delete pSaveData;
+		return -1;
+	}
+
+	int nCounter = 0;
+	for ( int i = 0; i < SAVELISTMAX; i++ ) {
+		cFile.Seek(sizeof(SAVEFORMAT) * i, CFile::begin);
+		cFile.Read((void *)pSaveData, sizeof(SAVEFORMAT));
+		if ( pSaveData->saveHeader.bExist ) {
+			wsprintf(sData[nCounter].szFilename, "データ%02d", nCounter + 1);
+			sData[nCounter].nPlayers = pSaveData->saveHeader.nPlayers;
+			strcpy(sData[nCounter].szDainyouName, pSaveData->saveHeader.szDainyouName);
+			sData[nCounter].nGameTimeYear = pSaveData->saveHeader.nGameTimeYear;
+			pData[nCounter] = &sData[nCounter];
+			++nCounter;
+		}
+	}
+	pData[nCounter] = NULL;
+	cFile.Close();
+	
+	if ( nCounter == 0 ) {
+		delete pSaveData;
+		return 0;
+	}
+	static int nOptions[] = {
+		SAVELIST_NAME,SAVELIST_PLAYNUMBER,SAVELIST_PLAYER1DAIMYOU,
+		SAVELIST_GAMETIME,SAVELIST_TIME,SAVELIST_END
+	};
+	SAVEDATAS *pSelData = NULL;
+	BOOL bShinki = FALSE;
+	SaveDialog(pData, nOptions, nCounter, &pSelData, &bShinki);
+	int nSelNumber = -1;
+	if ( bShinki ) {
+		nSelNumber = nCounter;
+	}
+	else {
+		if ( pSelData == NULL ) {
+			delete pSaveData;
+			return -1;
+		}
+		else {
+			nSelNumber = pSelData - pData[0];
+		}
+	}
+	ASSERT(nSelNumber != -1);
+	delete pSaveData;
+	return nSelNumber;
+}
+
+static LPSTR GetDaimyouName(LPSTR pBuffer, KDATA* kp)
+{
+#ifdef FUJII_19980307
+	for ( int i = 0; i < KUNIKAZU; i++ ) {
+		if ( daimyo[i].dflag & D_USER ) {
+			if ( (daimyo[i].dflag & 0x03) == 0 ) {
+				wsprintf(pBuffer, "%s%s", daimyo[i].tantou->bname1, daimyo[i].tantou->bname2);
+				return pBuffer;
+			}
+		}
+	}
+	strcpy(pBuffer, "");
+#else
+	BDATA* bp = kp->shihai->tantou;
+	wsprintf(pBuffer, "%s%s", bp->bname1, bp->bname2);
+#endif
+	return pBuffer;
+}
+
+void DataSave(void)
+{
+	const int nNumber = GetDataSaveNumber();
+	if ( nNumber == -1 ) {
+		return;
+	}
+	char buffer[MAX_PATH];
+
+	SAVEFORMAT *pSaveData = new SAVEFORMAT;
+
+	CFile cFile;
+#if defined(_NOBU_30Y)
+	char	szPath[260];
+	ZeroMemory(szPath, (260) );
+	GetSaveDataFileNameInDocument(szPath);
+
+	if ( !cFile.Open(szPath, CFile::modeRead) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeRead) ) {
+#endif
+		AfxMessageBox("");
+		delete pSaveData;
+		return;
+	}
+	cFile.Seek(sizeof(SAVEFORMAT) * nNumber, CFile::begin);
+	cFile.Read((void *)pSaveData, sizeof(SAVEFORMAT));
+	cFile.Close();
+
+	// データセーブ
+
+	// ヘッダー部分
+	pSaveData->saveHeader.bExist = TRUE;
+	pSaveData->saveHeader.nPlayers = user;
+	strcpy(pSaveData->saveHeader.szDainyouName, GetDaimyouName(buffer, cmdkp));
+        #if defined(_NOBU_30Y)
+	if ( !cFile.Open(szPath, CFile::modeWrite) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeWrite) ) {
+#endif
+		AfxMessageBox("");
+		delete pSaveData;
+		return;
+	}
+	cFile.Seek(sizeof(SAVEFORMAT) * nNumber, CFile::begin);
+	cFile.Write((void *)pSaveData, sizeof(SAVEFORMAT));
+	cFile.Close();
+	delete pSaveData;
+
+	wsprintf(buffer, "", nNumber + 1);
+	CmnMessage(buffer);
+}
+
+static int GetDataLoadNumber(void)
+{
+	SAVEFORMAT *pSaveData = new SAVEFORMAT;
+	SAVEDATAS sData[SAVELISTMAX + 1];
+	SAVEDATAS *pData[SAVELISTMAX + 1];
+
+	CFile cFile;
+#if defined(_NOBU_30Y)
+	char	szPath[260];
+	ZeroMemory(szPath, (260) );
+	GetSaveDataFileNameInDocument(szPath);
+
+	if ( !cFile.Open(szPath, CFile::modeRead) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeRead) ) {
+#endif
+		AfxMessageBox("");
+		delete pSaveData;
+		return -1;
+	}
+
+	int nCounter = 0;
+	for ( int i = 0; i < SAVELISTMAX; i++ ) {
+		cFile.Seek(sizeof(SAVEFORMAT) * i, CFile::begin);
+		cFile.Read((void *)pSaveData, sizeof(SAVEFORMAT));
+		if ( pSaveData->saveHeader.bExist ) {
+			wsprintf(sData[nCounter].szFilename, "データ%02d", nCounter + 1);
+			sData[nCounter].nPlayers = pSaveData->saveHeader.nPlayers;
+			strcpy(sData[nCounter].szDainyouName, pSaveData->saveHeader.szDainyouName);
+			pData[nCounter] = &sData[nCounter];
+			++nCounter;
+		}
+	}
+	pData[nCounter] = NULL;
+	cFile.Close();
+	
+	if ( nCounter == 0 ) {
+		return -2;
+	}
+	static int nOptions[] = {
+		SAVELIST_NAME,SAVELIST_PLAYNUMBER,SAVELIST_PLAYER1DAIMYOU,
+		SAVELIST_GAMETIME,SAVELIST_TIME,SAVELIST_END
+	};
+	SAVEDATAS *pSelData = NULL;
+	LoadDialog(pData, nOptions, &pSelData);
+	int nSelNumber = -1;
+	if ( pSelData == NULL ) {
+		delete pSaveData;
+		return -1;
+	}
+	nSelNumber = pSelData - pData[0];
+	ASSERT(nSelNumber != -1);
+	delete pSaveData;
+	return nSelNumber;
+}
+
+BOOL DataLoad(void)
+{
+	const int nNumber = GetDataLoadNumber();
+	if ( nNumber == -2 ) {
+		AfxMessageBox("");
+		return FALSE;
+	}
+	if ( nNumber == -1 ) {
+		return FALSE;
+	}
+	SAVEFORMAT *pSaveData = new SAVEFORMAT;
+
+	CFile cFile;
+#if defined(_NOBU_30Y)
+	char	szPath[260];
+	ZeroMemory(szPath, (260) );
+	GetSaveDataFileNameInDocument(szPath);
+
+	if ( !cFile.Open(szPath, CFile::modeRead) ) {
+#else
+	if ( !cFile.Open(SAVEDATAFILE, CFile::modeRead) ) {
+#endif
+		AfxMessageBox("");
+		delete pSaveData;
+		return FALSE;
+	}
+	cFile.Seek(sizeof(SAVEFORMAT) * nNumber, CFile::begin);
+	cFile.Read((void *)pSaveData, sizeof(SAVEFORMAT));
+	cFile.Close();
+
+	// データロード
+
+	// データ部分
+	scenario = pSaveData->scenario; 
+	cstreng = pSaveData->cstreng; 
+	year = pSaveData->year; 
+	month = pSaveData->month; 
+	season = pSaveData->season; 
+	user = pSaveData->user; 
+	cmdctr = pSaveData->cmdctr; 
+	int i = 0;
+	int ii = 0;
+	for ( i = 0; i < KUNIKAZU; i++ ) {
+		junban[i] = pSaveData->junban[i];
+	}
+	ASSERT(pSaveData->scmdkp < KUNIKAZU || pSaveData->scmdkp == -1);
+	cmdkp = (pSaveData->scmdkp == -1) ? NULL : &kuni[pSaveData->scmdkp]; 
+	cmd = pSaveData->cmd; 
+	kurikaeshi = pSaveData->kurikaeshi; 
+	gameflag = pSaveData->gameflag; 
+	soundf = pSaveData->soundf; 
+	musicf = pSaveData->musicf; 
+	picturef = pSaveData->picturef; 
+	demof = pSaveData->demof; 
+	waitval = pSaveData->waitval; 
+	komesouba = pSaveData->komesouba; 
+	bukisouba = pSaveData->bukisouba; 
+	kinsouba = pSaveData->kinsouba; 
+	bGlobalGameOptionSelectMoveCharge = pSaveData->bGlobalGameOptionSelectMoveCharge; 
+	utGlobalGameOptionActionPointRecoveryRate = pSaveData->utGlobalGameOptionActionPointRecoveryRate; 
+	bGlobalGameOptionMoveAttackInSiege = pSaveData->bGlobalGameOptionMoveAttackInSiege; 
+	bGlobalGameOptionSiege = pSaveData->bGlobalGameOptionSiege; 
+	
+	delete pSaveData;
+
+	return TRUE;
+}
+
