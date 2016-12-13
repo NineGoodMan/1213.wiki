@@ -1,41 +1,67 @@
-// qrplus_test.cpp : 定义控制台应用程序的入口点。
+// prplus_2_0_test.cpp : 定义控制台应用程序的入口点。
 //
 
 #include "stdafx.h"
+#include "prplus_2_0_test.h"
+
+#include "stdafx.h"
 #include <iostream>
-#include "qrplus.h"
+#include "qrplus_2_0.h"
 #include <shlobj.h>
 
 using namespace std;
 
+
+
 #define GUID_LEN 64  
 
+#ifdef _DEBUG
+#define new DEBUG_NEW
+#endif
 
-int _tmain(int argc, _TCHAR* argv[])
-{	
-	Cqrplus qrp;
-	int i = 0;
-	CString str;
-	cin>>i;
-	i = MyGetGUID(str);
-	printf("%d",i);
-	wcout<<(LPCTSTR)str<<endl;
-	cin>>i;
-	GetDocumentPath(str);
-	wcout<<(LPCTSTR)str<<endl;
-	cin>>i;
-	i = SaveKeyFolderPath(str);
-	wcout<<(LPCTSTR)str<<endl;
-	cout<<i;
-	cin>>i;
-	//TCHAR filedirectory[256];
-	//sprintf(filedirectory, "%s\zyl1213", str);
-	//i = CreateDirectory(filedirectory, NULL);
-	//cout<<i;
-	//sprintf(filedirectory, "%s\zyl1213\\%s", str , g_lpszSVKey);
-	//cout<<filedirectory<<endl;
-	GetPathdata(str , g_lpszSVKey);
-	wcout<<(LPCTSTR)str<<endl;
-	cin>>i;
-	return 0;
+
+// 唯一的应用程序对象
+
+CWinApp theApp;
+
+using namespace std;
+
+int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
+{
+	int nRetCode = 0;
+
+	// 初始化 MFC 并在失败时显示错误
+	if (!AfxWinInit(::GetModuleHandle(NULL), NULL, ::GetCommandLine(), 0))
+	{
+		// TODO: 更改错误代码以符合您的需要
+		_tprintf(_T("错误: MFC 初始化失败\n"));
+		nRetCode = 1;
+	}
+	else
+	{
+		std::wcout.imbue(std::locale("chs"));
+		Cqrplus_2_0 qrp;
+		int i = 0;
+		CString str;
+		cin>>i;
+		i = MyGetGUID(str);
+		printf("%d\n",i);
+		wcout<<(LPCTSTR)str<<"line 1"<<endl;
+		cin>>i;
+		GetDocumentPath(str);
+		wcout<<"line 2"<<(LPCTSTR)str<<endl;
+		cin>>i;
+		i = SaveKeyFolderPath(str);
+		wcout<<(LPCTSTR)str<<"line 3"<<endl;
+		cout<<i;
+		cin>>i;
+		GetPathdata(str , g_strSVKey);
+		wcout<<"line 4"<<(LPCTSTR)str<<endl;
+		wcout.flush();
+		cin>>i;
+		SaveHiddenKey();
+		return 0;
+	}
+
+	return nRetCode;
 }
