@@ -1,0 +1,179 @@
+// qrplus.cpp : 定义 DLL 应用程序的入口点。
+//
+
+#include "stdafx.h"
+#include "qrplus.h"
+#include "stdio.h"
+
+
+#include <atlstr.h>
+
+#include <objbase.h>  
+#include <stdio.h>  
+#include <shlobj.h>
+#include <iostream>
+
+using namespace std;
+
+#define GUID_LEN 64  
+
+#ifdef _MANAGED
+#pragma managed(push, off)
+#endif
+
+BOOL APIENTRY DllMain( HMODULE hModule,
+                       DWORD  ul_reason_for_call,
+                       LPVOID lpReserved
+					 )
+{
+	switch (ul_reason_for_call)
+	{
+	case DLL_PROCESS_ATTACH:
+	case DLL_THREAD_ATTACH:
+	case DLL_THREAD_DETACH:
+	case DLL_PROCESS_DETACH:
+		break;
+	}
+    return TRUE;
+}
+
+#ifdef _MANAGED
+#pragma managed(pop)
+#endif
+
+// 这是导出变量的一个示例
+QRPLUS_API int nqrplus=0;
+
+// 这是导出函数的一个示例。
+QRPLUS_API int fnqrplus(void)
+{
+	return 42;
+}
+
+// 这是已导出类的构造函数。
+// 有关类定义的信息，请参阅 qrplus.h
+Cqrplus::Cqrplus()
+{
+	printf("rend in OK");
+	return;
+}
+
+void Cqrplus::TestPrint(void)
+{
+	printf("test OK");
+	return;
+}
+
+
+QRPLUS_API int MyGetGUID( CString& uid )  
+{  
+    char buffer[GUID_LEN] = { 0 };  
+    GUID guid;  
+  
+    if ( CoCreateGuid(&guid) )  
+    {  
+        fprintf(stderr, "create guid error\n");  
+        return -1;  
+    }  
+    _snprintf(buffer, sizeof(buffer),   
+        "%08X-%04X-%04x-%02X%02X-%02X%02X%02X%02X%02X%02X",   
+        guid.Data1, guid.Data2, guid.Data3,   
+        guid.Data4[0], guid.Data4[1], guid.Data4[2],   
+        guid.Data4[3], guid.Data4[4], guid.Data4[5],   
+        guid.Data4[6], guid.Data4[7]);  
+    //printf("guid: %s\n", buffer);  
+
+	uid = buffer;
+  
+    return 0;  
+}  
+
+QRPLUS_API bool GetDocumentPath( CString& path )
+{
+	TCHAR szPath[_MAX_PATH];
+	ZeroMemory( szPath, sizeof(TCHAR) * _MAX_PATH );
+	
+	LPITEMIDLIST pidlmydocument;
+	if ( SUCCEEDED( SHGetSpecialFolderLocation(NULL, CSIDL_PERSONAL, &pidlmydocument) ) ) {
+		SHGetPathFromIDList(pidlmydocument, szPath);
+		LPMALLOC ppm = NULL;
+		if ( SUCCEEDED( SHGetMalloc(&ppm) ) ) {
+			ppm->Free(pidlmydocument);
+			ppm->Release();
+		}
+		path = szPath;
+		return TRUE;
+	}
+	else {
+		return FALSE;
+	}
+}
+
+QRPLUS_API bool SaveKeyFolderPath( CString& path )
+{
+	if ( !GetDocumentPath( path ) ) {
+		return FALSE;
+	}
+
+	CreateDirectory( path, NULL );
+	
+	TCHAR lastChar = path.GetAt( path.GetLength() - 1 );
+	if ( lastChar != _T('/') && lastChar != _T('\\') ) {
+		path += _T("/");
+	}
+	path.Replace(_T("/"), _T("\\"));
+
+	path += _T("useful");
+	CreateDirectory( path, NULL );
+
+	path += _T("\\");
+	path += _T("savekey");
+	CreateDirectory( path, NULL );
+	path += _T("\\");
+
+	return TRUE;
+}
+
+QRPLUS_API void	GetPathdata( CString& strDir, CString strData )
+{
+
+	CString str;
+	SaveKeyFolderPath(str);
+
+	TCHAR  filename[256];
+	sprintf(filename, "%s\%s", str, strData);
+
+	strDir = filename;
+
+}
+
+
+QRPLUS_API bool SaveHiddenKey(void)
+{
+	char	fname[MAX_PATH];
+	UINT	i, size;
+	UCHAR	SaveBuf[69864 + 2176];
+	UCHAR	*chrp = SaveBuf;
+	FILE	*stream;
+
+	CString key;
+	CString szSVKeyFullPath;
+
+	MyGetGUID(key);
+	key += _T("\r\n");
+
+	GetPathdata(szSVKeyFullPath , g_lpszSVKey);
+
+	sprintf(fname, szSVKeyFullPath);
+
+	stream = fopen(fname,"wb");
+	if(stream != NULL){
+		fseek( stream, 0, SEEK_SET);
+		fwrite(SaveBuf,sizeof(char),size,stream);
+		fclose(stream);
+	}
+
+
+	return true;
+
+}
