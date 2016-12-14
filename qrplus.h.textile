@@ -37,10 +37,12 @@ QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path );
 
 QRPLUS_2_0_API void	GetPath_HiddenKey( CString& strDir, CString strData );
 
-QRPLUS_2_0_API void	GetPath_CallBackKey( CString& strDir, CString strData );
+QRPLUS_2_0_API bool	GetPath_CallBackKey( CString& strDir );
 
 QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData );
 
 QRPLUS_2_0_API bool SaveHiddenKey( CString key );
 
 QRPLUS_2_0_API bool SaveCallBackKey( CString key );
+
+QRPLUS_2_0_API bool StringMatching(void);
