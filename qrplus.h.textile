@@ -21,14 +21,26 @@ extern QRPLUS_2_0_API int nqrplus_2_0;
 
 QRPLUS_2_0_API int fnqrplus_2_0(void);
 
-CString g_strSVKey = _T("HiddenSaveKey.k");
+CString g_strSVHiddenKey = _T("HiddenSaveKey.k");
+
+CString g_strSVdata = _T("data.txt");
+
+CString g_strSVCallBackKey = _T("CallBack.key");
 
 QRPLUS_2_0_API int MyGetGUID( CString& uid );
 
 QRPLUS_2_0_API bool GetDocumentPath( CString& path );
 
-QRPLUS_2_0_API bool SaveKeyFolderPath( CString& path );
+QRPLUS_2_0_API bool GetDesktopPath( CString& path );
 
-QRPLUS_2_0_API void	GetPathdata( CString& strDir, CString strData );
+QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path );
 
-QRPLUS_2_0_API bool SaveHiddenKey(void);
+QRPLUS_2_0_API void	GetPath_HiddenKey( CString& strDir, CString strData );
+
+QRPLUS_2_0_API void	GetPath_CallBackKey( CString& strDir, CString strData );
+
+QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData );
+
+QRPLUS_2_0_API bool SaveHiddenKey( CString key );
+
+QRPLUS_2_0_API bool SaveCallBackKey( CString key );
