@@ -44,6 +44,7 @@ Cqrplus_2_0::Cqrplus_2_0()
 	return;
 }
 
+//获取UID，值保存在参数1中
 QRPLUS_2_0_API int MyGetGUID( CString& uid )  
 {  
     wchar_t buffer[GUID_LEN] = { 0 };  
@@ -67,6 +68,7 @@ QRPLUS_2_0_API int MyGetGUID( CString& uid )
     return 0;  
 }  
 
+//获取我的文档路径，成功返回true，路径保存在参数1中；失败返回false
 QRPLUS_2_0_API bool GetDocumentPath( CString& path )
 {
 	wchar_t szPath[MAX_PATH];
@@ -88,6 +90,7 @@ QRPLUS_2_0_API bool GetDocumentPath( CString& path )
 	}
 }
 
+//获取桌面路径，成功返回true，路径保存在参数1中；失败返回false
 QRPLUS_2_0_API bool GetDesktopPath( CString& path )
 {
 	wchar_t szPath[MAX_PATH];
@@ -110,6 +113,7 @@ QRPLUS_2_0_API bool GetDesktopPath( CString& path )
 
 }
 
+//在我的文档中创建用于存放隐藏密码文件的路径，成功返回true路径保存在参数1；失败返回false
 QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path )
 {
 	if ( !GetDocumentPath( path ) ) {
@@ -135,6 +139,7 @@ QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path )
 	return TRUE;
 }
 
+//获取保存隐藏密码的完整路径，参数1用来保存路径，参数2将隐藏密码的名字传入函数
 QRPLUS_2_0_API void	GetPath_HiddenKey( CString& strDir, CString strData )
 {
 
@@ -148,7 +153,8 @@ QRPLUS_2_0_API void	GetPath_HiddenKey( CString& strDir, CString strData )
 
 }
 
-QRPLUS_2_0_API void	GetPath_CallBackKey( CString& strDir, CString strData )
+//获取保存回传密码的完整路径，参数1用来保存路径，参数2将回传密码的名字传入函数
+QRPLUS_2_0_API bool	GetPath_CallBackKey( CString& strDir, CString strData )
 {
 
 	CString str;
@@ -156,17 +162,6 @@ QRPLUS_2_0_API void	GetPath_CallBackKey( CString& strDir, CString strData )
 
 	wchar_t  filename[256];
 	wsprintf(filename, _T("%s\\%s"), str, strData);
-
-	strDir = filename;
-
-}
-
-
-QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData )
-{
-
-	wchar_t  filename[256];
-	wsprintf(filename, _T("%s\\%s"), strDir, strData);
 
 	strDir = filename;
 
@@ -182,16 +177,37 @@ QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData )
 
 }
 
+//从两个参数获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，参数2为data.txt文件名，执行后参数1成为完整路径
+QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData )
+{
+
+	wchar_t  filename[256];
+	wsprintf(filename, _T("%s\\%s"), strDir, strData);
+
+	strDir = filename;
+
+	bool bFileExist = PathFileExists(filename) && (!PathIsDirectory(filename));
+	if ( bFileExist == false )
+	{
+		return false;
+	}
+	else
+	{
+		strDir = filename;
+		return true;
+	}
+
+}
+
+//创建隐藏密码文件，将参数1写入（当前只能写入一行，根据需求修改）
 QRPLUS_2_0_API bool SaveHiddenKey( CString key )
 {
 	wchar_t	*fname;
 
 	CStdioFile  File;
 
-	//CString key;
 	CString szSVKeyFullPath;
 
-	//MyGetGUID(key);
 	key += _T("\r\n");
 
 	GetPath_HiddenKey(szSVKeyFullPath , g_strSVHiddenKey);
@@ -206,16 +222,15 @@ QRPLUS_2_0_API bool SaveHiddenKey( CString key )
 
 }
 
+//创建回传密码文件，将参数1写入（当前只能写入一行，根据需求修改）
 QRPLUS_2_0_API bool SaveCallBackKey( CString key )
 {
 	wchar_t	*fname;
 
 	CStdioFile  File;
 
-	//CString key;
 	CString szSVKeyFullPath;
 
-	//MyGetGUID(key);
 	key += _T("\r\n");
 
 	GetPath_CallBackKey(szSVKeyFullPath , g_strSVCallBackKey);
@@ -230,5 +245,21 @@ QRPLUS_2_0_API bool SaveCallBackKey( CString key )
 
 	return true;
 
+}
+
+//用于对比隐藏密码与验证密码是否相同，确定是同一台机器
+QRPLUS_2_0_API bool StringMatching(void)
+{
+	CString LocalKey;
+	CString LocalKeyPath;
+	CString CallBackKey;
+	CString CallBackKeyPath;
+
+	GetPath_HiddenKey( LocalKey , g_strSVHiddenKey);
+
+
+	
+
+	return true;
 }
 
