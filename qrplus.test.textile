@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "prplus_2_0_test.h"
+#include "qeplus_2_0_test.h"
 
 #include "stdafx.h"
 #include <iostream>
@@ -51,15 +51,27 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
 		GetDocumentPath(str);
 		wcout<<"line 2"<<(LPCTSTR)str<<endl;
 		cin>>i;
-		i = SaveKeyFolderPath(str);
+		GetDesktopPath(str);
+		wcout<<"line 2.1"<<(LPCTSTR)str<<endl;
+		cin>>i;
+		i = CreatKeyFolderPath(str);
 		wcout<<(LPCTSTR)str<<"line 3"<<endl;
 		cout<<i;
 		cin>>i;
-		GetPathdata(str , g_strSVKey);
+		GetPath_HiddenKey(str , g_strSVHiddenKey);
 		wcout<<"line 4"<<(LPCTSTR)str<<endl;
-		wcout.flush();
 		cin>>i;
-		SaveHiddenKey();
+		GetDesktopPath(str);
+		//str += _T("\\");
+		//str += g_strSVdata;
+		i = GetPath_datatxt(str , g_strSVdata);
+		cout<<"file yes"<<i<<endl;
+		wcout<<"line 4.1"<<(LPCTSTR)str<<endl;
+		cin>>i;
+		MyGetGUID(str);
+		SaveHiddenKey(str);
+		SaveCallBackKey(str);
+
 		return 0;
 	}
 
