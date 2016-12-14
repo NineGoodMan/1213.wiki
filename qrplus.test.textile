@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "qeplus_2_0_test.h"
+#include "prplus_2_0_test.h"
 
 #include "stdafx.h"
 #include <iostream>
