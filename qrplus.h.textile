@@ -33,7 +33,7 @@ CString g_strManager = _T(".manager.k");
 
 QRPLUS_2_0_API int MyGetGUID( CString& uid );
 
-QRPLUS_2_0_API bool GetDocumentPath( CString& path );
+QRPLUS_2_0_API bool GetDirectoryPath( CString& path );
 
 QRPLUS_2_0_API bool GetDesktopPath( CString& path );
 
@@ -59,4 +59,4 @@ QRPLUS_2_0_API bool	GetPath_ProduceData( CString& strDir, CString strData );
 
 QRPLUS_2_0_API void GetName_ProduceData( CString& strName );
 
-QRPLUS_2_0_API bool SaveProduceData_manager( void );
+QRPLUS_2_0_API int SaveProduceData_manager( CString& strData );
