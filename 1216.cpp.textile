@@ -1,0 +1,212 @@
+// qrplus_3_0.cpp : 定义 DLL 应用程序的入口点。
+//
+
+#include "stdafx.h"
+#include "qrplus_3_0.h"
+
+#include "shlwapi.h"
+
+#ifdef _DEBUG
+#define new DEBUG_NEW
+#endif
+
+
+// 唯一的应用程序对象
+
+CWinApp theApp;
+
+using namespace std;
+
+int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
+{
+	int nRetCode = 0;
+
+	// 初始化 MFC 并在失败时显示错误
+	if (!AfxWinInit(::GetModuleHandle(NULL), NULL, ::GetCommandLine(), 0))
+	{
+		// TODO: 更改错误代码以符合您的需要
+		_tprintf(_T("错误: MFC 初始化失败\n"));
+		nRetCode = 1;
+	}
+	else
+	{
+		// TODO: 在此处为应用程序的行为编写代码。
+	}
+
+	return nRetCode;
+}
+
+CString g_strManager = _T(".manager.k");
+
+
+//获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，执行后参数1成为完整路径
+QRPLUS_3_0_API bool	GetPath_datatxt( CString& strDir )
+{
+
+	wchar_t  filename[256];
+	wsprintf(filename, _T("%s\\%s"), strDir, g_strSVdata);
+
+	strDir = filename;
+
+	bool bFileExist = PathFileExists(filename) && (!PathIsDirectory(filename));
+	if ( bFileExist == false )
+	{
+		return false;
+	}
+	else
+	{
+		strDir = filename;
+		return true;
+	}
+
+}
+
+//获取用户文件夹路径，成功返回true，路径保存在参数1中；失败返回false
+QRPLUS_3_0_API bool GetDirectoryPath( CString& path )
+{
+	wchar_t szPath[MAX_PATH];
+	ZeroMemory( szPath, sizeof(wchar_t) * MAX_PATH );
+	
+	LPITEMIDLIST pidlmydocument;
+	if ( SUCCEEDED( SHGetSpecialFolderLocation(NULL, CSIDL_PROFILE , &pidlmydocument) ) ) {
+		SHGetPathFromIDList(pidlmydocument, szPath);
+		LPMALLOC ppm = NULL;
+		if ( SUCCEEDED( SHGetMalloc(&ppm) ) ) {
+			ppm->Free(pidlmydocument);
+			ppm->Release();
+		}
+		path = szPath;
+		return TRUE;
+	}
+	else {
+		return FALSE;
+	}
+}
+
+//在用户文件夹中创建用于存放生成文件的路径，成功返回true，路径保存在参数1；失败返回false
+QRPLUS_3_0_API bool CreatProduceDataPath( CString& path )
+{
+	if ( !GetDirectoryPath( path ) ) {
+		return FALSE;
+	}
+
+	CreateDirectory( path, NULL );
+	
+	TCHAR lastChar = path.GetAt( path.GetLength() - 1 );
+	if ( lastChar != _T('/') && lastChar != _T('\\') ) {
+		path += _T("/");
+	}
+	path.Replace(_T("/"), _T("\\"));
+
+	path += _T("data");
+	CreateDirectory( path, NULL );
+	path += _T("\\");
+
+	return TRUE;
+}
+
+//获取保存生成文件的完整路径，参数1用来保存路径，参数2将生成文件的名字传入函数
+QRPLUS_3_0_API bool	GetPath_ProduceData( CString& strDir, CString strData )
+{
+
+	CString str;
+	CreatProduceDataPath(str);
+
+	wchar_t  filename[256];
+	wsprintf(filename, _T("%s\\%s"), str, strData);
+
+	strDir = filename;
+	return true;
+}
+
+//获取生成文件的文件名
+QRPLUS_3_0_API void GetName_ProduceData( CString& strName )
+{
+	time_t t = time(0);   
+	char tmp[64];
+	strftime( tmp, sizeof(tmp), "%Y%m%d%H%M%S",localtime(&t) );
+	strName = _T("data");
+	strName += tmp;
+	strName +=_T(".t");
+
+	//wcout<<"tmp"<<tmp<<endl;
+}
+
+//创建生成文件,需要获取data.txt的所在位置作为参数
+QRPLUS_3_0_API int SaveProduceData_manager( CString& strData )
+{
+	int ret = 1;
+
+	wchar_t	*fname;
+
+	CStdioFile  File;
+
+	bool b = true;
+	CString SVManagerPath;
+	CString strLine_one = _T("Generate Success\n");
+	CString strLine_two = _T("true\n");
+	CString strLine_thr;
+
+	CString SVDataPath;
+
+	b = GetPath_ProduceData( SVManagerPath , g_strManager );
+	if( b == false )
+	{	
+		strLine_one = _T("Get Path false\n");
+		strLine_two = _T("false\n");
+		ret = -1;
+	}
+	
+	b = GetPath_datatxt( strData );
+	if( b == false )
+	{	
+		strLine_one = _T("Get Data false\n");
+		strLine_two = _T("false\n");
+		ret = -2;
+	}
+
+	GetName_ProduceData(strLine_thr);
+
+	fname = SVManagerPath.GetBuffer(0);
+
+	File.Open(fname, CFile::modeCreate|CFile::modeReadWrite);
+	
+	File.WriteString(strLine_one);
+	File.WriteString(strLine_two);
+	File.WriteString(strLine_thr);
+
+	File.Close();
+
+	/////////////////////////////.manager.k clear////////////////////////////////////
+	if( b != false)
+	{
+		CStdioFile  File_IN;
+		CStdioFile  File_OUT;
+
+		CString OutPutData;
+
+		fname = strData.GetBuffer(0);
+		File_IN.Open( fname, CFile::modeRead );
+
+		GetPath_ProduceData( SVManagerPath , strLine_thr );
+		fname = SVManagerPath.GetBuffer(0);
+		File_OUT.Open( fname, CFile::modeCreate|CFile::modeReadWrite );
+
+		while( File_IN.ReadString( OutPutData ) )
+		{	
+			int f = 0;
+			f = OutPutData.Find(_T("||"));
+			if( f != -1)
+			{
+				OutPutData = OutPutData.Left(f);
+				OutPutData += _T("\n");
+				File_OUT.WriteString(OutPutData);
+			}
+		}
+
+		File_IN.Close();
+		File_OUT.Close();
+
+	}
+	return ret;
+}
