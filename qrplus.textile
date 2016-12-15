@@ -5,6 +5,7 @@
 #include "qrplus_2_0.h"
 
 #include "shlwapi.h"
+#include <time.h> 
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -64,7 +65,7 @@ QRPLUS_2_0_API int MyGetGUID( CString& uid )
     //printf("guid: %s\n", buffer);  
 
 	uid = buffer;
-  
+
     return 0;  
 }  
 
@@ -113,7 +114,7 @@ QRPLUS_2_0_API bool GetDesktopPath( CString& path )
 
 }
 
-//在我的文档中创建用于存放隐藏密码文件的路径，成功返回true路径保存在参数1；失败返回false
+//在我的文档中创建用于存放隐藏密码文件的路径，成功返回true，路径保存在参数1；失败返回false
 QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path )
 {
 	if ( !GetDocumentPath( path ) ) {
@@ -177,12 +178,32 @@ QRPLUS_2_0_API bool	GetPath_CallBackKey( CString& strDir, CString strData )
 
 }
 
-//从两个参数获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，参数2为data.txt文件名，执行后参数1成为完整路径
-QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir, CString strData )
+//获取验证密码路径。不存在返回false ；存在返回true，参数1为指定路径，执行后参数1成为完整路径
+QRPLUS_2_0_API bool	GetPath_VerifyKey( CString& strDir )
 {
 
 	wchar_t  filename[256];
-	wsprintf(filename, _T("%s\\%s"), strDir, strData);
+	wsprintf(filename, _T("%s\\%s"), strDir, g_strVerifyKey);
+
+	strDir = filename;
+
+	bool bFileExist = PathFileExists(strDir) && (!PathIsDirectory(strDir));
+	if ( bFileExist == false )
+	{
+		return false;
+	}
+	else
+	{
+		return true;
+	}
+
+}
+//从两个参数获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，执行后参数1成为完整路径
+QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir )
+{
+
+	wchar_t  filename[256];
+	wsprintf(filename, _T("%s\\%s"), strDir, g_strSVdata);
 
 	strDir = filename;
 
@@ -248,18 +269,148 @@ QRPLUS_2_0_API bool SaveCallBackKey( CString key )
 }
 
 //用于对比隐藏密码与验证密码是否相同，确定是同一台机器
-QRPLUS_2_0_API bool StringMatching(void)
+QRPLUS_2_0_API int StringMatching(void)
 {
 	CString LocalKey;
 	CString LocalKeyPath;
 	CString CallBackKey;
 	CString CallBackKeyPath;
 
-	GetPath_HiddenKey( LocalKey , g_strSVHiddenKey);
+	wchar_t	*fname;
+	CStdioFile  File;
 
+	GetPath_HiddenKey( LocalKeyPath , g_strSVHiddenKey);
 
+	bool bFileExist = PathFileExists(LocalKeyPath);
+	if ( bFileExist == false )
+	{
+		return -1;
+	}
+	else
+	{
+		fname = LocalKeyPath.GetBuffer(0);
+	}
+
+	File.Open( fname, CFile::modeRead );
+	File.ReadString(LocalKey);
+
+	LocalKey = LocalKey.Left(35);
+
+	File.Close();
+
+	GetDesktopPath(CallBackKeyPath);
+	GetPath_VerifyKey(CallBackKeyPath);
+
+	bFileExist = PathFileExists(CallBackKeyPath);
+	if ( bFileExist == false )
+	{
+		return -2;
+	}
+	else
+	{
+		fname = CallBackKeyPath.GetBuffer(0);
+	}
+
+	File.Open( fname, CFile::modeRead );
+
+	while( File.ReadString( CallBackKey ) )
+	{
+		CallBackKey = CallBackKey.Left(35);
+		if(  CallBackKey.Compare( LocalKey ) == 0 )
+		{
+			return 1;
+		}
+	}
+
+	return 0;
+
+}
+
+//在我的文档中创建用于存放生成文件的路径，成功返回true，路径保存在参数1；失败返回false
+QRPLUS_2_0_API bool CreatProduceDataPath( CString& path )
+{
+	if ( !GetDocumentPath( path ) ) {
+		return FALSE;
+	}
+
+	CreateDirectory( path, NULL );
 	
+	TCHAR lastChar = path.GetAt( path.GetLength() - 1 );
+	if ( lastChar != _T('/') && lastChar != _T('\\') ) {
+		path += _T("/");
+	}
+	path.Replace(_T("/"), _T("\\"));
 
+	path += _T("data");
+	CreateDirectory( path, NULL );
+	path += _T("\\");
+
+	return TRUE;
+}
+
+//获取保存生成文件的完整路径，参数1用来保存路径，参数2将生成文件的名字传入函数
+QRPLUS_2_0_API bool	GetPath_ProduceData( CString& strDir, CString strData )
+{
+
+	CString str;
+	CreatProduceDataPath(str);
+
+	wchar_t  filename[256];
+	wsprintf(filename, _T("%s\\%s"), str, strData);
+
+	strDir = filename;
 	return true;
 }
 
+//获取生成文件的文件名
+QRPLUS_2_0_API void GetName_ProduceData( CString& strName )
+{
+	time_t t = time(0);   
+	char tmp[64];
+	strftime( tmp, sizeof(tmp), "%Y%m%d%H%M%S",localtime(&t) );
+	strName = _T("data");
+	strName += tmp;
+	strName +=_T(".t");
+
+	//wcout<<"tmp"<<tmp<<endl;
+}
+
+//创建生成文件
+QRPLUS_2_0_API bool SaveProduceData_manager( void )
+{
+	wchar_t	*fname;
+
+	CStdioFile  File;
+
+	bool b = true;
+	CString SVManagerPath;
+	CString strLine_one = _T("Generate Success\n");
+	CString strLine_two = _T("true\n");
+	CString strLine_thr;
+
+	b = GetPath_ProduceData( SVManagerPath , g_strManager );
+	if( b == false )
+	{	
+		strLine_one = _T("Get Path false");
+		strLine_two = _T("false");
+	}
+	
+	GetName_ProduceData(strLine_thr);
+
+	fname = SVManagerPath.GetBuffer(0);
+
+	File.Open(fname, CFile::modeCreate|CFile::modeReadWrite);
+	
+	File.WriteString(strLine_one);
+	File.WriteString(strLine_two);
+	File.WriteString(strLine_thr);
+
+	File.Close();
+
+	if( b == false )
+	{
+		return false;
+	}
+	return true;
+
+}
