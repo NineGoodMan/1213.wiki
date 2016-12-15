@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "qeplus_2_0_test.h"
+#include "prplus_2_0_test.h"
 
 #include "stdafx.h"
 #include <iostream>
@@ -66,9 +66,10 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
 		i = StringMatching();
 		wcout<<"Matching Relust:"<<i<<endl;
 		cin>>i;
-
-		i = SaveProduceData_manager();
-		cout<<"generate result"<<i<<endl;
+	
+		GetDesktopPath(str);
+		i = SaveProduceData_manager(str);
+		cout<<"generate result "<<i<<endl;
 		cin>>i;
 
 		return 0;
