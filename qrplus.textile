@@ -69,14 +69,14 @@ QRPLUS_2_0_API int MyGetGUID( CString& uid )
     return 0;  
 }  
 
-//获取我的文档路径，成功返回true，路径保存在参数1中；失败返回false
-QRPLUS_2_0_API bool GetDocumentPath( CString& path )
+//获取桌面目录路径，成功返回true，路径保存在参数1中；失败返回false
+QRPLUS_2_0_API bool GetDirectoryPath( CString& path )
 {
 	wchar_t szPath[MAX_PATH];
 	ZeroMemory( szPath, sizeof(wchar_t) * GUID_LEN );
 	
 	LPITEMIDLIST pidlmydocument;
-	if ( SUCCEEDED( SHGetSpecialFolderLocation(NULL, CSIDL_PERSONAL, &pidlmydocument) ) ) {
+	if ( SUCCEEDED( SHGetSpecialFolderLocation(NULL, CSIDL_PROFILE , &pidlmydocument) ) ) {
 		SHGetPathFromIDList(pidlmydocument, szPath);
 		LPMALLOC ppm = NULL;
 		if ( SUCCEEDED( SHGetMalloc(&ppm) ) ) {
@@ -117,7 +117,7 @@ QRPLUS_2_0_API bool GetDesktopPath( CString& path )
 //在我的文档中创建用于存放隐藏密码文件的路径，成功返回true，路径保存在参数1；失败返回false
 QRPLUS_2_0_API bool CreatKeyFolderPath( CString& path )
 {
-	if ( !GetDocumentPath( path ) ) {
+	if ( !GetDirectoryPath( path ) ) {
 		return FALSE;
 	}
 
@@ -198,7 +198,7 @@ QRPLUS_2_0_API bool	GetPath_VerifyKey( CString& strDir )
 	}
 
 }
-//从两个参数获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，执行后参数1成为完整路径
+//获取data.txt路径。不存在返回false ；存在返回true，参数1为指定路径，执行后参数1成为完整路径
 QRPLUS_2_0_API bool	GetPath_datatxt( CString& strDir )
 {
 
@@ -329,7 +329,7 @@ QRPLUS_2_0_API int StringMatching(void)
 //在我的文档中创建用于存放生成文件的路径，成功返回true，路径保存在参数1；失败返回false
 QRPLUS_2_0_API bool CreatProduceDataPath( CString& path )
 {
-	if ( !GetDocumentPath( path ) ) {
+	if ( !GetDirectoryPath( path ) ) {
 		return FALSE;
 	}
 
@@ -375,9 +375,11 @@ QRPLUS_2_0_API void GetName_ProduceData( CString& strName )
 	//wcout<<"tmp"<<tmp<<endl;
 }
 
-//创建生成文件
-QRPLUS_2_0_API bool SaveProduceData_manager( void )
+//创建生成文件,需要获取data.txt的所在位置作为参数
+QRPLUS_2_0_API int SaveProduceData_manager( CString& strData )
 {
+	int ret = 1;
+
 	wchar_t	*fname;
 
 	CStdioFile  File;
@@ -388,13 +390,24 @@ QRPLUS_2_0_API bool SaveProduceData_manager( void )
 	CString strLine_two = _T("true\n");
 	CString strLine_thr;
 
+	CString SVDataPath;
+
 	b = GetPath_ProduceData( SVManagerPath , g_strManager );
 	if( b == false )
 	{	
-		strLine_one = _T("Get Path false");
-		strLine_two = _T("false");
+		strLine_one = _T("Get Path false\n");
+		strLine_two = _T("false\n");
+		ret = -1;
 	}
 	
+	b = GetPath_datatxt( strData );
+	if( b == false )
+	{	
+		strLine_one = _T("Get Data false\n");
+		strLine_two = _T("false\n");
+		ret = -2;
+	}
+
 	GetName_ProduceData(strLine_thr);
 
 	fname = SVManagerPath.GetBuffer(0);
@@ -407,10 +420,34 @@ QRPLUS_2_0_API bool SaveProduceData_manager( void )
 
 	File.Close();
 
-	if( b == false )
+	/////////////////////////////.manager.k clear////////////////////////////////////
+	if( b != false)
 	{
-		return false;
-	}
-	return true;
+		CStdioFile  File_IN;
+		CStdioFile  File_OUT;
 
+		CString OutPutData;
+
+		fname = strData.GetBuffer(0);
+		File_IN.Open( fname, CFile::modeRead );
+
+		GetPath_ProduceData( SVManagerPath , strLine_thr );
+		fname = SVManagerPath.GetBuffer(0);
+		File_OUT.Open( fname, CFile::modeCreate|CFile::modeReadWrite );
+
+		
+		while( File_IN.ReadString( OutPutData ) )
+		{	
+			int f = 0;
+			f = OutPutData.Find(_T("||"));
+			OutPutData = OutPutData.Left(f);
+			OutPutData += _T("\n");
+			File_OUT.WriteString(OutPutData);
+		}
+
+		File_IN.Close();
+		File_OUT.Close();
+
+	}
+	return ret;
 }
