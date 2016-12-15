@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "prplus_2_0_test.h"
+#include "qeplus_2_0_test.h"
 
 #include "stdafx.h"
 #include <iostream>
@@ -48,12 +48,6 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
 		printf("%d\n",i);
 		wcout<<(LPCTSTR)str<<"line 1"<<endl;
 		cin>>i;
-		GetDocumentPath(str);
-		wcout<<"line 2"<<(LPCTSTR)str<<endl;
-		cin>>i;
-		GetDesktopPath(str);
-		wcout<<"line 2.1"<<(LPCTSTR)str<<endl;
-		cin>>i;
 		i = CreatKeyFolderPath(str);
 		wcout<<(LPCTSTR)str<<"line 3"<<endl;
 		cout<<i;
@@ -62,15 +56,20 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
 		wcout<<"line 4"<<(LPCTSTR)str<<endl;
 		cin>>i;
 		GetDesktopPath(str);
-		//str += _T("\\");
-		//str += g_strSVdata;
-		i = GetPath_datatxt(str , g_strSVdata);
+		i = GetPath_datatxt(str);
 		cout<<"file yes"<<i<<endl;
 		wcout<<"line 4.1"<<(LPCTSTR)str<<endl;
-		cin>>i;
 		MyGetGUID(str);
 		SaveHiddenKey(str);
 		SaveCallBackKey(str);
+		cin>>i;
+		i = StringMatching();
+		wcout<<"Matching Relust:"<<i<<endl;
+		cin>>i;
+
+		i = SaveProduceData_manager();
+		cout<<"generate result"<<i<<endl;
+		cin>>i;
 
 		return 0;
 	}
